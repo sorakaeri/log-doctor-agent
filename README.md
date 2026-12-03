@@ -26,30 +26,30 @@
 ```mermaid
 flowchart TD
     subgraph Target["분석 대상 3-Tier (Docker Compose)"]
-        N[Nginx :8080] --> A[FastAPI WAS] --> D[(PostgreSQL)]
+        N["Nginx :8080"] --> A["FastAPI WAS"] --> D[("PostgreSQL")]
     end
-    N -. access.log / error.log .-> L[(logs/)]
-    A -. app.log .-> L
+    N -.->|"access.log / error.log"| L[("logs/")]
+    A -.->|"app.log"| L
 
     L --> C["① 로그 수집<br/>새로 추가된 줄만 (30초 주기)"]
     C --> DET{"② 에러 감지<br/>5xx·429·ERROR"}
-    DET -- 없음 / 이미 알린 장애 --> C
-    DET -- 신규 장애 --> R{"③ LLM 유형 분류<br/>(Routing)"}
+    DET -->|"없음 / 이미 알린 장애"| C
+    DET -->|"신규 장애"| R{"③ LLM 유형 분류<br/>(Routing)"}
 
-    R -- DB_CONNECTION --> T1[DB 조사 도구 세트]
-    R -- NETWORK --> T2[업스트림 조사 도구 세트]
-    R -- RESOURCE --> T3[트래픽·리소스 도구 세트]
-    R -- PERMISSION / UNKNOWN --> T4[기타 도구 세트]
+    R -->|"DB_CONNECTION"| T1["DB 조사 도구 세트"]
+    R -->|"NETWORK"| T2["업스트림 조사 도구 세트"]
+    R -->|"RESOURCE"| T3["트래픽·리소스 도구 세트"]
+    R -->|"PERMISSION / UNKNOWN"| T4["기타 도구 세트"]
 
     T1 & T2 & T3 & T4 --> AG
 
     subgraph AG["④ AI Agent 루프 (최대 6회)"]
-        TH[LLM: 다음 행동 결정] -- 도구 호출 --> TL[도구 실행<br/>로그 검색 · 컨테이너 상태 · 리소스 ·<br/>엔드포인트 점검 · 조치 문서 검색]
-        TL -- 결과 --> TH
+        TH["LLM: 다음 행동 결정"] -->|"도구 호출"| TL["도구 실행<br/>로그 검색 · 컨테이너 상태<br/>리소스 사용량 · 엔드포인트 점검<br/>조치 문서 검색"]
+        TL -->|"결과"| TH
     end
 
-    AG -- 최종 보고 JSON --> S["⑤ Slack 알림<br/>원인 · 근거 · 조치 방안"]
-    R -. LLM 실패 .-> FB[규칙 기반 분류·고정 절차] --> S
+    AG -->|"최종 보고 JSON"| S["⑤ Slack 알림<br/>원인 · 근거 · 조치 방안"]
+    R -.->|"LLM 실패"| FB["규칙 기반 분류·고정 절차"] --> S
 ```
 
 ### Agent가 쓸 수 있는 도구 (모두 읽기 전용)
