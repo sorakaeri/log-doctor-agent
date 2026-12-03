@@ -9,7 +9,7 @@
   - OOMKilled=true: 메모리 한도(256M) 초과로 강제 종료
   - 1: 애플리케이션 오류로 종료 → `docker logs ld-app --tail 50`에서 traceback 확인
 조치:
-- 수동 중지였다면 `docker compose start app` 후 `/health`가 200인지 확인
+- 수동 중지였다면 `docker compose start app` 후 복구 확인: `curl -s http://localhost:8080/health` 응답이 `{"status":"ok"}`(HTTP 200)인지 확인
 - OOM이었다면 메모리 한도 상향 또는 메모리 사용 원인 분석
 - 앱 오류였다면 traceback의 원인을 수정 후 `docker compose up -d --build app`
 

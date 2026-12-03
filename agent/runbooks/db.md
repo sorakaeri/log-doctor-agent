@@ -6,7 +6,7 @@
 - `docker compose ps db` 로 ld-db 상태가 exited인지 확인
 - `docker logs ld-db --tail 50` 으로 종료 직전 로그 확인 (shutdown 요청인지, 오류로 종료됐는지)
 조치:
-- 수동 중지였다면 `docker compose start db` 후 `/health/db`가 200인지 확인
+- 수동 중지였다면 `docker compose start db` 후 복구 확인: `curl -s http://localhost:8080/health/db` 응답이 `{"status":"ok","db":"connected"}`(HTTP 200)인지 확인
 - 오류 종료였다면 로그의 원인(디스크 부족, 설정 오류)을 먼저 해결한 뒤 시작
 - 재발 방지: 운영 환경에서는 `restart: unless-stopped`와 DB 헬스체크 알림을 설정
 

@@ -13,7 +13,7 @@
 - 요청 출처가 실제 외부 IP이고 비정상 요청이라면 해당 IP 차단(deny) 또는 클라이언트 측 재시도 로직 확인
 - 게이트웨이 IP라면 PC에서 실행 중인 스크립트·부하 테스트 등 요청을 보내는 프로그램을 먼저 확인
 - 정상 사용자 트래픽 증가라면 `nginx.conf`의 `rate`/`burst` 조정과 WAS 확장 검토
-- 조치 후 429 비율이 줄어드는지 access 로그로 확인
+- 조치 후 복구 확인: `curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/api/items` 가 200인지, access 로그에서 429 비율이 줄어드는지 확인
 
 ## 메모리 부족 (OOM)
 증상: 컨테이너가 갑자기 종료, `docker inspect`에서 `OOMKilled=true`.
