@@ -1,0 +1,8 @@
+# Log Doctor Agent는 Python 표준 라이브러리만 사용하므로 설치할 패키지가 없습니다.
+# Python 3.11 이상이면 바로 실행할 수 있습니다:  python -m agent
+#
+# 이 파일은 "pip install -r requirements.txt"를 실행해도 오류 없이 끝나도록
+# 설명만 담아 둔 것입니다.
+#
+# 분석 대상 WAS(FastAPI)의 패키지는 app/requirements.txt에 있으며,
+# "docker compose up" 할 때 컨테이너 안에서 자동으로 설치됩니다.

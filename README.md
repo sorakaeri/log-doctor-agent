@@ -80,7 +80,7 @@ Agent 루프는 LangChain·LangGraph 같은 프레임워크 없이 직접 구현
 
 ### 사전 준비
 - Docker Desktop (Windows는 WSL2 기반 권장)
-- Python 3.11 이상
+- Python 3.11 이상 (Agent는 표준 라이브러리만 사용하므로 `pip install` 할 패키지가 없습니다. [requirements.txt](requirements.txt) 참고)
 - (선택) Gemini API 키: https://aistudio.google.com/apikey
 - (선택) Slack Incoming Webhook URL: https://api.slack.com/apps → 앱 생성 → Incoming Webhooks 켜기 → 채널 선택
 
@@ -139,6 +139,7 @@ python -m unittest -v                 # 테스트 (Docker·Gemini·Slack 없이 
 ```
 log-doctor-agent/
 ├── docker-compose.yml      # 분석 대상 3-Tier
+├── requirements.txt        # 설치할 패키지 없음 (설명만 있음)
 ├── nginx/nginx.conf        # JSON access 로그, 요청 제한(429)
 ├── app/                    # FastAPI WAS (상품 API)
 ├── db/init.sql             # 초기 데이터
@@ -259,7 +260,21 @@ Ran 6 tests ... OK
 
 ![개선 전 요청 폭주 알림](docs/images/07-flood-before-fix-slack.png)
 
-## 9. 참고 자료 및 AI 도구 활용
+## 9. 한계와 개선 방향
+
+현재 구현에서 알고 있는 한계와, 앞으로 보완할 방향입니다.
+
+| 한계 | 설명 | 개선 방향 |
+|---|---|---|
+| Prompt Injection | Nginx 로그에 남은 요청 주소가 그대로 LLM 프롬프트에 들어갑니다. 공격자가 주소에 지시문을 넣으면 Slack 보고서의 원인·조치 방안을 조작할 수 있습니다. 현재는 Agent를 **읽기 전용**으로 만들어 서버를 직접 바꾸지 못하게 하고, 조치는 사람이 확인한 뒤 실행하도록 해서 피해를 줄였습니다. | 로그를 신뢰하지 않는 데이터로 태그에 감싸 전달하고, LLM이 쓴 조치 방안에 위험한 명령(`rm -rf`, `down -v` 등)이 있으면 코드로 걸러냅니다. |
+| 규칙 기반 대체 분류 | LLM이 실패할 때 쓰는 분류는 키워드 규칙 몇 개뿐이라, 규칙에 없는 장애는 "분류 불가"가 됩니다. | 실제 장애 사례를 모아 규칙을 늘리거나, 작은 로컬 모델을 예비로 둡니다. |
+| 조치 문서 검색 (RAG) | 키워드 겹침 수로 문서를 고르는 수준이라, 표현이 다르면 관련 문서를 놓칠 수 있습니다. | 문서가 많아지면 임베딩 기반 검색으로 바꿉니다. |
+| 분석 대상 범위 | 로컬 Docker Compose의 단일 서버(컨테이너 3개)만 분석합니다. | 클라우드 환경(NCP·AWS)과 Kubernetes(Alertmanager 알림 연동)로 확장합니다. |
+| LLM 판단의 일관성 | 같은 장애라도 실행마다 심각도 판단이 달라질 수 있습니다. (8장 문제 6) | 판단 기준을 지시문에 계속 명시하고, 심각도처럼 규칙으로 정할 수 있는 값은 코드로 정합니다. |
+| 무료 티어 의존 | Gemini 무료 한도(하루 500회)와 모델 제공 변경에 영향을 받습니다. (8장 문제 1) | 예비 모델 전환은 구현했고, 필요하면 유료 티어나 다른 LLM으로 바꿀 수 있게 호출부를 `llm.py` 한 곳에 모아 두었습니다. |
+| 단방향 알림 | Slack으로 보고만 하고, 알림을 받은 사람이 Agent에게 추가로 질문할 수는 없습니다. | Slack Bot(Socket Mode)으로 알림 스레드에서 추가 조사를 요청할 수 있게 합니다. |
+
+## 10. 참고 자료 및 AI 도구 활용
 
 - 코드 초안 작성과 설계 검토에 Anthropic Claude를 활용했습니다. 설계 결정(읽기 전용, Routing 기준, 중복 알림 방지, 대상 시나리오)은 직접 정하고 검토했습니다.
 - 참고한 유사 프로젝트
